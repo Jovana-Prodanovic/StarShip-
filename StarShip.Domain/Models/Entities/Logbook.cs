@@ -1,88 +1,90 @@
-﻿using StarShip.Domain.Models;
-
-namespace StarShip.Domain.Logbooks;
-
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using StarShip.Domain.Models.Entities;
-using StarShip.Domain.Models.Shared;
 using StarShip.Domain.Enums;
+using StarShip.Domain.Models.Queries;
+using StarShip.Domain.Models.Shared;
+
+namespace StarShip.Domain.Models.Entities;
 
 public class Logbook
 {
-    private readonly List<LogEntry> _entries = new();
+    // --- Fields ---
+
+    private readonly List<LogEntry> _entries = [];     // Invariante: nur anhängen, nie löschen oder ändern
+
+    // --- Props ---
 
     public BaseEntity Owner { get; }
-    public IReadOnlyList<LogEntry> Entries => _entries.AsReadOnly();
 
+    // --- Queries ---
+
+    public IReadOnlyList<LogEntry> Entries => _entries.AsReadOnly();
     public int Count => _entries.Count;
     public LogEntry? First => _entries.FirstOrDefault();
     public LogEntry? Last => _entries.LastOrDefault();
 
+    // --- Ctor ---
+
     public Logbook(BaseEntity owner)
     {
-        Owner = owner ?? throw new ArgumentNullException(nameof(owner));
+        // Guard: owner must not be null
+        ArgumentNullException.ThrowIfNull(owner);
+
+        Owner = owner;
     }
 
-    public void AddEntry(LogType type, string actor, string message)
-    {
-        _entries.Add(new LogEntry(DateTime.Now, type, actor, message));
-    }
-    
+    // --- Business Methods ---
+
+    /// <summary>Adds an entry with the current time and the owner as actor.</summary>
     public void Add(LogType type, string message)
     {
-        _entries.Add(new LogEntry(DateTime.Now, type, Owner.Name, message));
+        // Guard: message must not be empty
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+
+        // Business Logic: append only, never remove
+        _entries.Add(new LogEntry(DateTime.UtcNow, type, Owner.Name, message.Trim()));
     }
 
-    public IReadOnlyList<LogEntry> ByType(LogType type)
-    {
-        return _entries.Where(e => e.Type == type).ToList().AsReadOnly();
-    }
-
-    public LogEntry? LastOf(LogType type)
-    {
-        return _entries.LastOrDefault(e => e.Type == type);
-    }
-
-    public override string ToString()
-    {
-        return $"Logbook for {Owner.Name} with {Count} entries.";
-    }
-
+    // 4.1 Append
     public void Append(Logbook other)
     {
+        // Guard
         ArgumentNullException.ThrowIfNull(other);
-        Rules.Require(other != this, "Ein Logbuck kann nicht an sich selbest angehängt werden");
 
-        foreach (var entry in other.Entries)
-        {
-            _entries.Add(entry);
-        }
+        // Business Rule: not the own logbook
+        Rules.Require(!ReferenceEquals(other, this), "Ein Logbuch kann nicht an sich selbst angehängt werden.");
+
+        // Business Logic: copy all entries in order (Actor stays the original author)
+        _entries.AddRange(other._entries.ToList());
     }
 
-    public record LogTypeCount(LogType Type, int Count)
-    {
-        public override string ToString() => $"{Type}: {Count}";
-    }
+    // --- 4.6 Queries ---
 
-    public IReadOnlyList<LogTypeCount> CountByType()
-    {
-        return _entries
+    public IReadOnlyList<LogEntry> ByType(LogType type) =>
+        _entries.Where(e => e.Type == type).ToList();
+
+    public LogEntry? LastOf(LogType type) =>
+        _entries.Where(e => e.Type == type).LastOrDefault();
+
+    public IReadOnlyList<LogTypeCount> CountByType() =>
+        _entries
             .GroupBy(e => e.Type)
             .Select(g => new LogTypeCount(g.Key, g.Count()))
-            .OrderByDescending(x => x.Count)
+            .OrderByDescending(c => c.Count)
             .ToList();
-    }
+
+    // --- 5.3 Format und Report ---
 
     public string Format(LogEntry entry)
     {
+        ArgumentNullException.ThrowIfNull(entry);
+
         string label = entry.Type == LogType.Distress ? "[!!]" : $"[{entry.Type}]";
-        return $"{label,-10}{entry.Actor,-12}{entry.Message}";
+        return $"{label,-10} {entry.Actor,-12} {entry.Message}";
     }
 
-    public string Report()
-    {
-        return string.Join(Environment.NewLine, Entries.Select(Format));
-    }
+    public string Report() =>
+        string.Join(Environment.NewLine, _entries.Select(Format));
+
+    // --- 1.16 ToString ---
+
+    public override string ToString() => $"Logbuch {Owner.Name}, {Count} Einträge";
 }

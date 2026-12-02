@@ -1,4 +1,4 @@
-﻿namespace StarShip.Domain.Enums;
+namespace StarShip.Domain.Enums;
 
 public enum Readiness
 {

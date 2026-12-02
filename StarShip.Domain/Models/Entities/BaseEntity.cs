@@ -1,26 +1,42 @@
-﻿namespace StarShip.Domain.Models.Entities;
 using StarShip.Domain.Models.Shared;
-using StarShip.Domain.Logbooks;
 
-public class BaseEntity
+namespace StarShip.Domain.Models.Entities;
+
+public abstract class BaseEntity : IEquatable<BaseEntity>
 {
-    public Guid Id { get; } = Guid.NewGuid();
-    public DateOnly BuiltAt { get; init; } = DateOnly.FromDateTime(DateTime.Now);
+    // --- Props ---
+
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+    public DateOnly BuiltAt { get; init; } = DateOnly.FromDateTime(DateTime.UtcNow);
     public Logbook Logbook { get; }
-    public string Name { get; }
-    public Coordinate Position { get; set; }
+    public string Name { get; init; }
+    public Coordinate Position { get; private set; }
+
+    // --- Ctor ---
 
     protected BaseEntity(string name, Coordinate position)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("Name cannot be empty.", nameof(name));
+        // Guard: name must not be empty, position must not be null
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(position);
 
-        Name = name;
-        Position = position?? throw new ArgumentNullException(nameof(position));
+        Name = name.Trim();
+        Position = position;
         Logbook = new Logbook(this);
     }
 
-    public override string ToString() => Name;
+    // --- Business Methods ---
+
+    protected void MoveTo(Coordinate target)
+    {
+        // Guard: target must not be null
+        ArgumentNullException.ThrowIfNull(target);
+
+        // Business Logic: change the position
+        Position = target;
+    }
+
+    // --- 2.2 Queries ---
 
     public double DistanceTo(Coordinate target)
     {
@@ -34,4 +50,28 @@ public class BaseEntity
         return Position.DistanceTo(other.Position);
     }
 
+    // --- 1.12 ToString ---
+
+    public override string ToString() => $"{Name} bei {Position}";
+
+    // --- Equality ---
+
+    public bool Equals(BaseEntity? other) =>
+        other is not null &&
+        other.GetType() == GetType() &&
+        other.Id == Id;
+
+    public override bool Equals(object? obj) =>
+        Equals(obj as BaseEntity);
+
+    public override int GetHashCode() =>
+        Id.GetHashCode();
+
+    // --- Equality Operators ---
+
+    public static bool operator ==(BaseEntity? left, BaseEntity? right) =>
+        left is null ? right is null : left.Equals(right);
+
+    public static bool operator !=(BaseEntity? left, BaseEntity? right) =>
+        !(left == right);
 }

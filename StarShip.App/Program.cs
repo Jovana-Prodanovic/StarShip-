@@ -1,272 +1,180 @@
-namespace StarShip.App;
-
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using StarShip.Domain.Models.Ships;
-using StarShip.Domain.Models.Shared;
+using System.Text;
 using StarShip.Domain.Enums;
-using StarShip.Domain.Models.Queries; 
+using StarShip.Domain.Models.Queries;
+using StarShip.Domain.Models.Shared;
+using StarShip.Domain.Models.Ships;
 using StarShip.Domain.Models.Stations;
-using StarShip.Domain.Models.Entities;
 
-class Program
-{
-    static void Main(string[] args)
-    {
-        // Akt 1 //
-        Console.WriteLine("=== AKT 1: Die Docks öffnen ===");
+Console.OutputEncoding = Encoding.UTF8;
 
-        var home = new Coordinate(100, 200);
-        var ds9 = new SpaceStation("Deep Space 9", home, 100) { BuiltAt = new DateOnly(2351, 1, 1) };
+// ------ AKT 1 ------
+Console.WriteLine("=== AKT 1: Die Docks öffnen ===");
 
-        ds9.AddCrew(CrewMember.Captain("Kira"));
-        ds9.AddCrew(CrewMember.Captain("Worf"));
-        ds9.AddCrew(CrewMember.Pilot("Nog"));
-        ds9.AddCrew(CrewMember.Pilot("Dax"));
-        ds9.AddCrew(CrewMember.Engineer("O'Brien"));
-        ds9.AddCrew(CrewMember.Engineer("Rom"));
-        ds9.AddCrew(CrewMember.Medic("Bashir"));
-        ds9.AddCrew(CrewMember.Medic("Jabara"));
-        
-        ds9.Supply(40);
+// Sternzeit 49011.4, die neue Deep Space 9 geht in Betrieb.
+var home = new Coordinate(100, 200);
+var ds9 = new SpaceStation("Deep Space 9", home) { BuiltAt = new DateOnly(2351, 1, 1) };
 
-        var xhosa = new CargoShip("Xhosa", home, 100) { BuiltAt = new DateOnly(2360, 5, 12) };
-        var bokNor = new CargoShip("Bok'Nor", home, 60) { BuiltAt = new DateOnly(2355, 7, 1) };
-        var rioGrande = new RescueShip("Rio Grande", home) { BuiltAt = new DateOnly(2369, 11, 20) };
-        List<BaseShip> fleet = [xhosa, bokNor, rioGrande];
+// Acht Leute melden sich zum Dienst und warten im Pool.
+ds9.AddCrew(CrewMember.Captain("Kira"));
+ds9.AddCrew(CrewMember.Captain("Worf"));
+ds9.AddCrew(CrewMember.Pilot("Nog"));
+ds9.AddCrew(CrewMember.Pilot("Dax"));
+ds9.AddCrew(CrewMember.Engineer("O'Brien"));
+ds9.AddCrew(CrewMember.Engineer("Rom"));
+ds9.AddCrew(CrewMember.Medic("Bashir"));
+ds9.AddCrew(CrewMember.Medic("Jabara"));
 
-        ds9.Dock(xhosa);
-        ds9.Dock(bokNor);
-        ds9.Dock(rioGrande);
-        
-        ds9.Refuel(xhosa);
-        ds9.Refuel(bokNor);
-        
-        Console.WriteLine($"Piloten im Pool: {ds9.CrewCountByRole(CrewRole.Pilot)}");
-        Console.WriteLine($"Crew je Rolle: {string.Join(", ", ds9.CrewCountPerRole())}");
+// Der Tanker liefert 40 Einheiten Antimaterie.
+ds9.Supply(40);
 
-        Console.WriteLine();
-        Console.WriteLine(ds9.Report());
-        Console.WriteLine();
-        Console.WriteLine(xhosa.Report());
-        // AKT 2 //
-        Console.WriteLine("\n=== AKT 2: Fleet Queries ===");
-        Console.WriteLine($"Gesamtfracht der Flott: {fleet.TotalCargo()} t");
-        
-        foreach (var fuelInfo in fleet.TotalFuelByType())
-        {
-            Console.WriteLine($"Schiffstyp: {fuelInfo.Type}, Treibstoff: {fuelInfo.Fuel}");
-        }
+// Drei Schiffe tauchen am Wurmloch auf.
+var xhosa = new CargoShip("Xhosa", home, 100) { BuiltAt = new DateOnly(2360, 5, 12) };
+var bokNor = new CargoShip("Bok'Nor", home, 60) { BuiltAt = new DateOnly(2355, 7, 1) };
+var rioGrande = new RescueShip("Rio Grande", home) { BuiltAt = new DateOnly(2369, 11, 20) };
+List<BaseShip> fleet = [xhosa, bokNor, rioGrande];
 
-        // ------ AKT 3 ------
-        Console.WriteLine();
-        Console.WriteLine("=== AKT 3: Notruf ===");
+// Alle drei docken an. Xhosa und Bok'Nor tanken voll.
+ds9.Dock(xhosa);
+ds9.Dock(bokNor);
+ds9.Dock(rioGrande);
+ds9.Refuel(xhosa);
+ds9.Refuel(bokNor);
 
-        xhosa.Board(CrewMember.Captain("Sisko"));
-        xhosa.Board(CrewMember.Pilot("Paris"));
+// Sisko will Zahlen sehen.
+Console.WriteLine($"Piloten im Pool: {ds9.CrewCountByRole(CrewRole.Pilot)}");
+Console.WriteLine($"Crew je Rolle: {string.Join(", ", ds9.CrewCountPerRole())}");
 
-        var target = new Coordinate(145, 200);
-        xhosa.Launch();
-        xhosa.WarpTo(target);
-        xhosa.SendDistressSignal("Warpkern überhitzt");
+// Zwei Kacheln auf dem Hauptschirm.
+Console.WriteLine();
+Console.WriteLine(ds9.Report());
+Console.WriteLine();
+Console.WriteLine(xhosa.Report());
 
-        Console.WriteLine($"Schiff in Not: {fleet.AnyInDistress()}");
-        Console.WriteLine($"In Not: {string.Join(", ", fleet.InDistress().Select(s => s.Name))}");
-        Console.WriteLine($"Nächstes Schiff zur Station: {fleet.Nearest(home)?.Name}");
-        Console.WriteLine($"Notrufe: {string.Join(", ", fleet.DistressReports())}");
+// ------ AKT 2 ------
+Console.WriteLine();
+Console.WriteLine("=== AKT 2: Xhosa läuft aus ===");
 
-        Console.WriteLine("Lagebericht:");
-        foreach (var ship in fleet)
-            Console.WriteLine($"  {Describe(ship)}"); 
-        // ------ AKT 4 ------
+// Crew und Fracht.
+ds9.AssignCrew(xhosa);
+xhosa.Load(80);
+bokNor.Load(60);
+
+// Wer ist startklar?
+Console.WriteLine($"Startklar: {string.Join(", ", fleet.ReadyToLaunch())}");
+
+// Die Xhosa legt ab, zwei Sprünge.
+xhosa.Launch();
+var target = new Coordinate(145, 200);
+xhosa.WarpTo(target);
+xhosa.WarpTo(target);
+
+Console.WriteLine($"Letzter Eintrag: {xhosa.Logbook.Last?.Message}");
+
+// Sisko fragt die Flotte.
+Console.WriteLine($"Im All: {string.Join(", ", fleet.InSpace().Select(s => s.Name))}");
+Console.WriteLine($"Fracht gesamt: {fleet.TotalCargo()} t");
+Console.WriteLine($"Antimaterie je Typ: {string.Join(", ", fleet.TotalFuelByType())}");
+
+Console.WriteLine();
+Console.WriteLine(xhosa.Report());
+
+// ------ AKT 3 ------
+Console.WriteLine();
+Console.WriteLine("=== AKT 3: Notruf ===");
+
+// Der dritte Sprung, dann der Notruf.
+xhosa.WarpTo(target);
+xhosa.SendDistressSignal("Warpkern überhitzt");
+
+// Vier Fragen an die Flotte.
+Console.WriteLine($"Schiff in Not: {fleet.AnyInDistress()}");
+Console.WriteLine($"In Not: {string.Join(", ", fleet.InDistress().Select(s => s.Name))}");
+Console.WriteLine($"Nächstes Schiff zur Station: {fleet.Nearest(home)?.Name}");
+Console.WriteLine($"Notrufe: {string.Join(", ", fleet.DistressReports())}");
+
+// Lagebericht mit Describe.
+Console.WriteLine("Lagebericht:");
+foreach (var ship in fleet)
+    Console.WriteLine($"  {Describe(ship)}");
+
+// ------ AKT 4 ------
 Console.WriteLine();
 Console.WriteLine("=== AKT 4: Rio Grande fliegt ===");
 
+// Crew, Antimaterie, Start, zwei Sprünge Richtung Xhosa.
+ds9.AssignCrew(rioGrande);
+ds9.Refuel(rioGrande);
+rioGrande.Launch();
+rioGrande.WarpTo(xhosa.Position);
+rioGrande.WarpTo(xhosa.Position);
 
-var rescueBase = new SpaceStation(
-    "Rettungsbasis",
-    new Coordinate(0, 0),
-    20);
+// Der Scan: nur Schiffe in Not.
+foreach (var found in rioGrande.Scan(fleet))
+    Console.WriteLine($"Scan: {found}");
 
+// Wer ist in Sensorreichweite?
+var inRange = fleet
+    .Where(s => s != rioGrande)
+    .WithinRange(rioGrande.Position, BaseShip.SensorRange);
+Console.WriteLine($"In Reichweite der Rio Grande: {string.Join(", ", inRange.Select(s => s.Name))}");
 
-var rioGrandeRescue = new RescueShip(
-    "Rio Grande Rescue",
-    rescueBase.Position);
+// Dritter Sprung, dann die Rettung.
+rioGrande.WarpTo(xhosa.Position);
+rioGrande.Rescue(xhosa, ds9);
 
-rescueBase.Dock(rioGrandeRescue);
-rescueBase.Refuel(rioGrandeRescue);
+// Bashir liest die Logbücher.
+Console.WriteLine($"Notruf-Einträge der Xhosa: {xhosa.Logbook.ByType(LogType.Distress).Count}");
+Console.WriteLine($"Letzte Rettung: {rioGrande.Logbook.LastOf(LogType.Rescue)?.Message}");
+Console.WriteLine($"Logbuch Rio Grande je Typ: {string.Join(", ", rioGrande.Logbook.CountByType())}");
 
-rioGrandeRescue.Board(CrewMember.Captain("Janeway"));
-rioGrandeRescue.Board(CrewMember.Pilot("Tom"));
-rioGrandeRescue.Board(CrewMember.Medic("Doctor"));
+// Zwei Kacheln.
+Console.WriteLine();
+Console.WriteLine(rioGrande.Report());
+Console.WriteLine();
+Console.WriteLine(xhosa.Report());
 
-rioGrandeRescue.Launch();
+// ------ AKT 5 ------
+Console.WriteLine();
+Console.WriteLine("=== AKT 5: Heimkehr und Bilanz ===");
 
-
-var distressedShip1 = new CargoShip(
-    "Titan",
-    new Coordinate(10, 5),
-    100);
-
-distressedShip1.Board(CrewMember.Engineer("Torres"));
-distressedShip1.SendDistressSignal("Engine failure");
-
-var distressedShip2 = new CargoShip(
-    "Nomad",
-    new Coordinate(15, -5),
-    80);
-
-distressedShip2.Board(CrewMember.Engineer("Scotty"));
-distressedShip2.SendDistressSignal("Hull breach");
-
-var allShips = new List<BaseShip>
+// Drei Sprünge nach Hause, beim dritten dockt sie an.
+for (int jump = 1; jump <= 3; jump++)
 {
-    rioGrandeRescue,
-    distressedShip1,
-    distressedShip2
+    rioGrande.WarpTo(ds9);
+    Console.WriteLine($"Warp-Sprung {jump}: {rioGrande}");
+}
+
+// Sisko fragt die Flotte.
+Console.WriteLine($"Ältestes Schiff: {fleet.Oldest()?.Name}");
+Console.WriteLine($"Größte Crew: {fleet.WithLargestCrew()?.Name}");
+Console.WriteLine($"Schiffe je Baujahr: {string.Join(", ", fleet.PerBuildYear())}");
+
+// Crew zurück in den Pool, Rio Grande volltanken.
+ds9.UnassignCrew(rioGrande);
+ds9.Refuel(rioGrande);
+
+// Sisko fragt die Station.
+Console.WriteLine($"Alle Schiffe bereit: {ds9.AllShipsReady()}");
+Console.WriteLine($"Schiffe je Typ: {string.Join(", ", ds9.ShipCountByType())}");
+Console.WriteLine($"Crew je Rolle: {string.Join(", ", ds9.CrewCountPerRole())}");
+
+// Zwei Einträge aus dem Logbuch der Rio Grande.
+Console.WriteLine($"Erster Eintrag: {rioGrande.Logbook.First?.Message}");
+Console.WriteLine($"Rettung: {rioGrande.Logbook.ByType(LogType.Rescue).SingleOrDefault()?.Message}");
+
+// Logbuch und Bericht der Station.
+Console.WriteLine();
+Console.WriteLine(rioGrande.Logbook.Report());
+Console.WriteLine();
+Console.WriteLine(ds9.Report());
+
+// ------ 3.3 Describe (lokale Methode, App-Schicht) ------
+static string Describe(BaseShip ship) => ship switch
+{
+    CargoShip { Status: ShipStatus.Distress } c => $"{c.Name}: Frachter {c.CargoPercent} % beladen, NOTRUF",
+    CargoShip { IsFull: true } c => $"{c.Name}: Frachter voll beladen, {c.Status}, {c.Readiness}",
+    CargoShip c => $"{c.Name}: Frachter {c.CargoPercent} % beladen, {c.Status}, {c.Readiness}",
+    RescueShip { Readiness: Readiness.Ready } r => $"{r.Name}: Rettungsschiff startklar, {r.Status}",
+    RescueShip r => $"{r.Name}: Rettungsschiff, {r.Status}, {r.Readiness}",
+    _ => ship.ToString()
 };
-
-
-Console.WriteLine("--- STARTING SCAN ---");
-
-var foundShips = rioGrandeRescue.Scan(allShips).ToList();
-
-Console.WriteLine(
-    $"Gefundene Schiffe: {foundShips.Count}");
-
-foreach (var ship in foundShips)
-{
-    Console.WriteLine(
-        $"Gefunden: {ship.Name}, Position: {ship.Position}");
-
-   
-    while (!rioGrandeRescue.Position.Equals(ship.Position)
-           && rioGrandeRescue.CanWarpTo(ship.Position))
-    {
-        rioGrandeRescue.WarpTo(ship.Position);
-
-        Console.WriteLine(
-            $"Rettungsschiff erreicht: {rioGrandeRescue.Position}");
-    }
-
-   
-    if (rioGrandeRescue.CanRescue(ship, rescueBase))
-    {
-        rioGrandeRescue.Rescue(ship, rescueBase);
-
-        Console.WriteLine(
-            $"Erfolgreich gerettet: {ship.Name}");
-
-        Console.WriteLine(
-            $"Crew an Bord: {rioGrandeRescue.CrewCount}");
-    }
-    else
-    {
-        Console.WriteLine(
-            $"Rettung von {ship.Name} nicht möglich.");
-
-        Console.WriteLine(
-            $"Position Rettungsschiff: {rioGrandeRescue.Position}");
-
-        Console.WriteLine(
-            $"Position Zielschiff: {ship.Position}");
-
-        Console.WriteLine(
-            $"Treibstoff: {rioGrandeRescue.Fuel}/{BaseShip.MaxFuel}");
-    }
-}
-
-
-while (!rioGrandeRescue.IsDocked
-       && rioGrandeRescue.CanWarpTo(rescueBase))
-{
-    rioGrandeRescue.WarpTo(rescueBase);
-
-    Console.WriteLine(
-        $"Rückflug: {rioGrandeRescue.Position}");
-}
-
-if (rioGrandeRescue.IsDocked)
-{
-    rioGrandeRescue.UnassignCrew();
-    rescueBase.Refuel(rioGrandeRescue);
-
-    Console.WriteLine(
-        $"Rettungsmission beendet: {rescueBase.Name}");
-}
-else
-{
-    Console.WriteLine(
-        "Rückkehr zur Rettungsbasis nicht abgeschlossen.");
-}
-
-
-Console.WriteLine("\n--- LOGBOOK ANALYSIS ---");
-
-foreach (var summary in rioGrandeRescue.Logbook.CountByType())
-{
-    Console.WriteLine(summary);
-}
-        // ------ AKT 5 ------//
-        Console.WriteLine();
-        Console.WriteLine("=== AKT 5: Heimkehr und Bilanz ===");
-
-        
-        Console.WriteLine(
-            $"{rioGrande.Name} ist bereits an {ds9.Name} angedockt.");
-
-       
-        Console.WriteLine($"Ältestes Schiff: {fleet.Oldest()?.Name}");
-        Console.WriteLine($"Größte Crew: {fleet.WithLargestCrew()?.Name}");
-        Console.WriteLine($"Schiffe je jahr: {string.Join(", ", fleet.PerBuildYear())}");
-
-      
-        rioGrande.UnassignCrew();
-        ds9.Refuel(rioGrande);
-
-       
-        Console.WriteLine($"Alle Schiffe bereit: {ds9.AllShipsReady()}");
-        Console.WriteLine($"Schiffe je Typ: {string.Join(", ", ds9.ShipCountByType())}");
-        Console.WriteLine($"Crew je Rolle: {string.Join(", ", ds9.CrewCountPerRole())}");
-
-        
-        var firstEntry = rioGrandeRescue.Logbook.Entries.FirstOrDefault();
-
-        Console.WriteLine(
-            $"Erster Eintrag: {firstEntry?.Message ?? "Keine Einträge"}");
-
-        var rescueEntries = rioGrandeRescue.Logbook.Entries
-            .Where(entry => entry.Type == LogType.Rescue)
-            .ToList();
-
-        if (rescueEntries.Count == 0)
-        {
-            Console.WriteLine("Rettung: Keine Rettungen protokolliert.");
-        }
-        else
-        {
-            foreach (var entry in rescueEntries)
-            {
-                Console.WriteLine($"Rettung: {entry.Message}");
-            }
-        }
-
-
-        Console.WriteLine();
-        Console.WriteLine(rioGrandeRescue.Logbook.Report());
-
-        Console.WriteLine();
-        Console.WriteLine(ds9.Report());
-    }
-
-    static string Describe(BaseShip ship) => ship switch
-    {
-        CargoShip { Status: ShipStatus.Distress } c => $"{c.Name}: Frachter 80 % beladen, NOTRUF",
-        CargoShip { IsFull: true } c => $"{c.Name}: Frachter voll beladen, Docked, NeedsCrew",
-        CargoShip c => $"{c.Name}: Frachter 80 % beladen, Docked, NeedsCrew",
-        RescueShip { Readiness: Readiness.Ready } r => $"{r.Name}: Rettungsschiff startklar, Docked",
-        RescueShip r => $"{r.Name}: Rettungsschiff, Docked, NeedsCrew",
-        _ => ship.ToString()
-    };
-}

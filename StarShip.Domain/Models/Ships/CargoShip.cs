@@ -1,57 +1,74 @@
-﻿namespace StarShip.Domain.Models.Ships;
-
-using StarShip.Domain.Models.Shared;
 using StarShip.Domain.Enums;
+using StarShip.Domain.Models.Shared;
+
+namespace StarShip.Domain.Models.Ships;
 
 public class CargoShip : BaseShip
 {
-    private static readonly Dictionary<CrewRole, int> CargoRoles = new()
+    // --- Constants ---
+
+    private static readonly IReadOnlyDictionary<CrewRole, int> Roles =
+        new Dictionary<CrewRole, int> { [CrewRole.Captain] = 1, [CrewRole.Pilot] = 1 };
+
+    // --- Props ---
+
+    public int MaxCargo { get; init; }       // Invariante: größer als 0
+    public int Cargo { get; private set; }   // Invariante: 0 bis MaxCargo
+
+    // --- 2.9 Queries ---
+
+    public bool IsFull => Cargo == MaxCargo;
+    public int CargoPercent => Cargo * 100 / MaxCargo;
+
+    // --- Ctor ---
+
+    public CargoShip(string name, Coordinate position, int maxCargo) : base(name, position, Roles)
     {
-        { CrewRole.Captain, 1 },
-        { CrewRole.Pilot, 1 }
-    };
+        // Guard: maxCargo must be positive
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCargo);
 
-    public int MaxCargo { get; }
-    public int Cargo { get; private set; }
-
-    public bool IsFull => Cargo >= MaxCargo;
-    public int CargoPercent => MaxCargo > 0 ? (Cargo * 100) / MaxCargo : 0;
-
-    public CargoShip(string name, Coordinate position, int maxCargo) 
-        : base(name, position, CargoRoles)
-    {
         MaxCargo = maxCargo;
-        Cargo = 0;
     }
 
+    // --- Business Methods ---
+
+    // 2.5 Load
     public void Load(int tons)
     {
-        if (tons <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tons), "Menge muss größer als 0 sein.");
-        }
-        Rules.Require(IsDocked, "Schiff ist nicht angedockt.");
-        Rules.Require(Cargo + tons <= MaxCargo, "Ladekapazität überschritten.");
+        // Guard
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tons);
 
+        // Business Rules
+        Rules.Require(IsDocked, $"{Name} lädt nur im Dock.");
+        Rules.Require(Cargo + tons <= MaxCargo, $"{Name} hat nur Platz für {MaxCargo - Cargo} t.");
+
+        // Business Logic
         Cargo += tons;
+
+        // Audit Log
         Logbook.Add(LogType.Cargo, $"{tons} t geladen, {Cargo}/{MaxCargo}");
     }
 
+    // 2.5 Unload
     public void Unload(int tons)
     {
-        if (tons <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tons), "Menge muss größer als 0 sein.");
-        }
-        Rules.Require(IsDocked, "Schiff ist nicht angedockt.");
-        Rules.Require(Cargo - tons >= 0, "Nicht genug Fracht zum Entladen vorhanden.");
+        // Guard
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tons);
 
+        // Business Rules
+        Rules.Require(IsDocked, $"{Name} entlädt nur im Dock.");
+        Rules.Require(tons <= Cargo, $"{Name} hat nur {Cargo} t geladen.");
+
+        // Business Logic
         Cargo -= tons;
+
+        // Audit Log
         Logbook.Add(LogType.Cargo, $"{tons} t entladen, {Cargo}/{MaxCargo}");
     }
 
-    public override string Report()
-    {
-        return base.Report() + $"\n  Cargo       {Cargo}/{MaxCargo} ({CargoPercent}%)";
-    }
+    // --- 2.11 Report ---
+
+    public override string Report() =>
+        base.Report() + Environment.NewLine +
+        $"  {"Cargo",-12}{Cargo}/{MaxCargo} t ({CargoPercent} %)";
 }
